@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#212121;height:100vh;display:flex;justify-content:center;align-items:center}
+.chat{width:800px;max-width:100%;height:650px;max-height:100vh;background:#343541;display:flex;border-radius:0;overflow:hidden}
+.sidebar{width:260px;background:#202123;display:flex;flex-direction:column;padding:12px;flex-shrink:0}
+.sidebar button{background:#343541;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:10px 14px;font-size:13px;cursor:pointer;text-align:left;transition:background .2s;margin-bottom:8px}
+.sidebar button:hover{background:#40414f}
+.sidebar .hist{color:rgba(255,255,255,.7);font-size:12px;padding:8px 4px;margin-top:12px;border-top:1px solid rgba(255,255,255,.1);flex:1;overflow-y:auto}
+.sidebar .hist div{padding:8px 12px;border-radius:6px;cursor:pointer;font-size:13px;color:rgba(255,255,255,.8);transition:background .2s;margin-bottom:2px}
+.sidebar .hist div:hover{background:#343541}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.header{color:#fff;font-size:14px;font-weight:600;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.1);text-align:center;flex-shrink:0}
+.msgs{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.msg{max-width:75%;padding:10px 16px;font-size:14px;line-height:1.6;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:#343541;color:#ececf1;border-radius:16px 16px 4px 16px;border:1px solid rgba(255,255,255,.1)}
+.msg.bot{align-self:flex-start;background:transparent;color:#ececf1;padding-left:0;border-radius:0}
+.bottom{flex-shrink:0;padding:12px 20px 20px}
+.inp-wrap{display:flex;gap:8px;background:#40414f;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 12px;align-items:flex-end}
+.inp-wrap textarea{flex:1;background:none;border:none;color:#ececf1;font-size:14px;font-family:inherit;resize:none;outline:none;max-height:120px;line-height:1.5;padding:4px 0}
+.inp-wrap textarea::placeholder{color:rgba(255,255,255,.4)}
+.inp-wrap button{background:transparent;border:none;color:#fff;cursor:pointer;padding:6px;border-radius:6px;display:flex;transition:background .2s}
+.inp-wrap button:hover{background:rgba(255,255,255,.1)}
+.inp-wrap button:disabled{opacity:.4}
+.inp-wrap button svg{width:20px;height:20px}
+.loading{display:none;align-self:flex-start;color:rgba(255,255,255,.5);font-size:13px;padding:4px 0 4px 0}
+.loading.show{display:block}
+</style>
+</head>
+<body>
+<div class="chat">
+  <div class="sidebar">
+    <button onclick="newChat()">+ New chat</button>
+    <div class="hist" id="hist"></div>
+  </div>
+  <div class="main">
+    <div class="header">Assistant</div>
+    <div class="msgs" id="msgs"></div>
+    <div class="loading" id="loading">▸ Thinking...</div>
+    <div class="bottom">
+      <div class="inp-wrap">
+        <textarea id="inp" rows="1" placeholder="Send a message..." autofocus></textarea>
+        <button id="send" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// ========================================
+// >>> PASTE YOUR BACKEND URL BELOW <<<
+const BACKEND_URL = 'https://your-app.vercel.app';
+// ========================================
+
+const msgs=document.getElementById('msgs'),inp=document.getElementById('inp'),send=document.getElementById('send'),loading=document.getElementById('loading'),hist=document.getElementById('hist');
+let history=JSON.parse(localStorage.getItem('chats')||'[]');
+function save(){localStorage.setItem('chats',JSON.stringify(history))}
+function renderHist(){hist.innerHTML='';history.forEach((c,i)=>{const d=document.createElement('div');d.textContent=c.slice(0,40)+(c.length>40?'...':'');d.onclick=()=>{add(c.substring(0,40)+'...','user',true);chat(c)};hist.appendChild(d)})}
+function newChat(){msgs.innerHTML='';add('Hello! How can I help you?','bot')}
+function add(m,t,p){if(p)return;const d=document.createElement('div');d.className='msg '+t;d.textContent=m;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight}
+function autoResize(){inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,120)+'px'}
+inp.addEventListener('input',autoResize);
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send.click()}});
+inp.addEventListener('input',()=>{send.disabled=!inp.value.trim()});
+async function chat(m){send.disabled=true;loading.classList.add('show');
+  try{const r=await fetch(BACKEND_URL+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:m})});const d=await r.json();add(d.reply||'Error: no reply','bot')}
+  catch(e){add('Error: '+(e.message||'connection failed'),'bot')}
+  finally{send.disabled=false;loading.classList.remove('show');autoResize()}}
+send.addEventListener('click',()=>{const m=inp.value.trim();if(!m)return;add(m,'user');inp.value='';send.disabled=true;autoResize();history.unshift(m);if(history.length>20)history.pop();save();renderHist();chat(m)});
+newChat();
+renderHist();
+</script>
+</body>
+</html>
