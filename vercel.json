@@ -1,4 +1,10 @@
 {
-  "builds": [{ "src": "backend.js", "use": "@vercel/node" }],
-  "routes": [{ "src": "/(.*)", "dest": "backend.js" }]
+  "builds": [
+    { "src": "backend.js", "use": "@vercel/node" },
+    { "src": "chat.html", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/api/chat", "dest": "backend.js" },
+    { "src": "/", "dest": "chat.html" }
+  ]
 }
